@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=DM+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/bolsas/bolsas.css?v=2">
-<link rel="stylesheet" href="/bolsas/area.css?v=1">
+<link rel="stylesheet" href="/bolsas/area.css?v=2">
 <script>try { var t = localStorage.getItem('radix-cursos-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body>
@@ -44,7 +44,7 @@
 <script>
 let TK = null, D = null, aba = 'inscritos', pendente = null, filtro = { q: '', o: '', s: '' };
 const ABAS = [['inscritos', 'Inscritos'], ['salas', 'Salas'], ['correcao', 'Correção'], ['resultado', 'Resultado'], ['publicar', 'Publicar']];
-const ERR = { gabarito: 'O gabarito precisa ter 45 letras: A a E, ou X para anulada.', publicado: 'O resultado está publicado. Retire do ar antes de mudar.', apurar: 'Apure o resultado antes de publicar.', esgotada: 'As 300 vagas estão ocupadas.', numero: 'Inscrição não encontrada.' };
+const ERR = { gabarito: 'O gabarito precisa ter 45 letras: A a E, ou X para anulada.', publicado: 'O resultado está publicado. Retire do ar antes de mudar.', apurar: 'Apure o resultado antes de publicar.', esgotada: 'As 300 vagas estão ocupadas.', numero: 'Inscrição não encontrada.', tem_cartao: 'Essa inscrição já tem cartão-resposta lançado. Exclua o cartão antes.' };
 const ER2 = 'Não deu certo. Confira a internet e tente de novo.';
 function aviso(t, bom) { const m = $('msg'); m.textContent = t || ''; m.className = t ? 'msg ' + (bom ? 'bom' : 'erro') : 'msg'; }
 async function auth(cam, corpo, tk) {
@@ -119,9 +119,12 @@ function ficha(n) {
   const i = D.inscritos.find(x => x.numero === n), L = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '', zap = z => z ? `<a href="https://wa.me/55${dig(z)}" target="_blank" rel="noopener noreferrer">${esc(z)}</a>` : '';
   $('ficha').innerHTML = `<h2>${i.numero} · ${esc(i.nome)}</h2><dl>${L('Situação', i.status === 'cancelado' ? 'Cancelada' : 'Inscrito')}${L('CPF', esc(i.cpf))}${L('Nascimento', data(i.nascimento))}${L('WhatsApp', zap(i.whatsapp))}${L('E-mail', esc(i.email))}${L('Cidade', esc(i.cidade))}${L('Escola', esc(i.escola))}${L('Série', esc(i.situacao))}${L('Responsável', esc(i.responsavel_nome))}${L('CPF do resp.', esc(i.responsavel_cpf))}${L('WhatsApp do resp.', zap(i.responsavel_whatsapp))}${L('Atendimento', esc(i.atendimento_especial))}${L('Uso de imagem', i.aceite_imagem ? 'Autorizou' : 'Não autorizou')}${L('Preferências', i.cursos.map((c, k) => (k + 1) + 'ª ' + nomeOpcao(c)).join('<br>'))}</dl>
     <div class="campo"><label for="fsala">Sala</label><input id="fsala" type="text" maxlength="40" value="${esc(i.sala || '')}"></div><div class="campo" style="margin:12px 0"><label for="fobs">Observação interna</label><textarea id="fobs" maxlength="500">${esc(i.observacao || '')}</textarea></div>
-    <div class="barra"><button class="btn btn-ambar" id="fsalva">Salvar</button><button class="btn btn-line" id="fecha">Fechar</button><button class="btn btn-line" id="fcanc">${i.status === 'cancelado' ? 'Reativar inscrição' : 'Cancelar inscrição'}</button></div>`;
+    <div class="barra"><button class="btn btn-ambar" id="fsalva">Salvar</button><button class="btn btn-line" id="fecha">Fechar</button><button class="btn btn-line" id="fcanc">${i.status === 'cancelado' ? 'Reativar inscrição' : 'Cancelar inscrição'}</button>${i.presente ? '' : '<button class="btn btn-line perigo" id="fexc">Excluir para refazer</button>'}</div>
+    ${i.presente ? '' : '<p class="nota">Excluir apaga a inscrição de vez e libera o CPF, para o candidato se inscrever de novo pelo site. Ele recebe outro número.</p>'}`;
   $('ficha').showModal(); $('fecha').onclick = () => $('ficha').close();
   $('fsalva').onclick = async () => { const d = { sala: $('fsala').value, observacao: $('fobs').value }; $('ficha').close(); await faz('bolsas2027_adm_salvar', { p_numero: n, d }, 'Ficha salva.'); };
+  if ($('fexc')) $('fexc').onclick = async () => { const t = prompt('Excluir de vez a inscrição ' + n + ' (' + i.nome + ')?\nO CPF fica livre para uma nova inscrição pelo site. Não dá para desfazer.\n\nDigite o número ' + n + ' para confirmar:');
+    if (t === null) return; if (t.trim() !== String(n)) return alert('Número diferente. Nada foi excluído.'); $('ficha').close(); await faz('bolsas2027_adm_excluir_inscricao', { p_numero: n }, 'Inscrição ' + n + ' excluída. O CPF está livre para nova inscrição.'); };
   $('fcanc').onclick = async () => { const c = i.status !== 'cancelado'; if (!confirm(c ? 'Cancelar a inscrição ' + n + '? A vaga volta a ficar livre.' : 'Reativar a inscrição ' + n + '?')) return; $('ficha').close(); await faz('bolsas2027_adm_salvar', { p_numero: n, d: { status: c ? 'cancelado' : 'inscrito' } }, c ? 'Inscrição cancelada.' : 'Inscrição reativada.'); };
 }
 const fcpf = c => c ? c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '';

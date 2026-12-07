@@ -46,3 +46,4 @@ textarea.mono { font-family: 'IBM Plex Mono', monospace; font-size: 14px; min-he
 .chave p { color: var(--muted); font-size: 14px; }
 .msg.bom { display: block; background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); }
 @media (max-width: 560px) { dialog dl { grid-template-columns: 1fr; gap: 2px; } dialog dd { margin-bottom: 8px; } .barras div { grid-template-columns: 92px 1fr 46px; } }
+.btn.perigo { color: var(--erro); border-color: var(--erro); }
