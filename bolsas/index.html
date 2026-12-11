@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Prova de Bolsas Radix 2027</title>
-<meta name="description" content="41 bolsas de até 100% nos isolados ENEM presenciais e online do Radix Cursos. Prova em 15 de dezembro, inscrição gratuita até 10 de dezembro.">
+<meta name="description" content="41 bolsas de até 100% nos isolados ENEM presenciais e online do Radix Cursos. Prova em 15 de dezembro, inscrição gratuita até 12 de dezembro.">
 <meta property="og:title" content="Prova de Bolsas Radix Cursos 2027">
 <meta property="og:description" content="41 bolsas de até 100% nos isolados ENEM, presenciais e online. Prova em 15/12, inscrição gratuita.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -84,7 +84,7 @@
     <div class="wrap">
       <div class="sec-head"><span class="kicker">Datas</span><h2>Calendário</h2></div>
       <div class="cal">
-        <div><b>até 10/12</b><span>Inscrições, ou até 300 inscritos</span></div>
+        <div><b>até 12/12</b><span>Inscrições prorrogadas, ou até 300 inscritos</span></div>
         <div><b>até 12/12</b><span>Confirmação com número e sala pelo WhatsApp</span></div>
         <div class="forte"><b>15/12, terça</b><span>Portões das 12h às 13h. Prova das 13h30 às 18h30</span></div>
         <div><b>15/12, 20h</b><span>Gabarito preliminar</span></div>
@@ -170,7 +170,7 @@
           <fieldset>
             <legend>Atendimento especializado</legend>
             <div class="campo"><label for="atendimento_especial">Precisa de algum atendimento na prova? <span class="ajuda">(opcional)</span></label>
-              <textarea id="atendimento_especial" name="atendimento_especial" maxlength="500" placeholder="Ex.: deficiência visual, TDAH, lactante. Envie o laudo pelo WhatsApp (84) 99813-1870 até 10/12."></textarea></div>
+              <textarea id="atendimento_especial" name="atendimento_especial" maxlength="500" placeholder="Ex.: deficiência visual, TDAH, lactante. Envie o laudo pelo WhatsApp (84) 99813-1870 até 12/12."></textarea></div>
           </fieldset>
 
           <div class="hp" aria-hidden="true"><label for="site">Não preencha</label><input type="text" id="site" name="site" tabindex="-1" autocomplete="off"></div>
@@ -215,7 +215,7 @@ const ERROS = {
   cursos: 'Escolha pelo menos uma bolsa para disputar.', responsavel: 'Para menor de 18 anos, preencha nome, CPF e WhatsApp do responsável. Confira o CPF do responsável.',
   aceite: 'Para se inscrever, marque que leu e aceita o edital.',
   cpf_duplicado: 'Já existe uma inscrição com este CPF. Se precisar de ajuda, chame no WhatsApp (84) 99813-1870.',
-  esgotada: 'As 300 vagas da prova foram preenchidas.', encerrada: 'As inscrições foram encerradas em 10/12.',
+  esgotada: 'As 300 vagas da prova foram preenchidas.', encerrada: 'As inscrições foram encerradas em 12/12.',
   invalido: 'Não foi possível enviar. Tente de novo.'
 };
 
@@ -309,7 +309,7 @@ $('form').addEventListener('submit', async ev => {
     const v = await rpc('bolsas2027_vagas');
     if (v.encerrada || v.restantes <= 0) {
       $('form').hidden = true; $('estado-fechado').hidden = false;
-      $('fechado-texto').textContent = v.encerrada ? 'O prazo terminou em 10/12/2026. Acompanhe o resultado nesta página.' : 'As 300 vagas da prova foram preenchidas.';
+      $('fechado-texto').textContent = v.encerrada ? 'O prazo terminou em 12/12/2026. Acompanhe o resultado nesta página.' : 'As 300 vagas da prova foram preenchidas.';
     } else if (v.restantes <= 100) {
       $('vagas').hidden = false; $('vagas').textContent = 'Restam ' + v.restantes + ' vagas';
     }

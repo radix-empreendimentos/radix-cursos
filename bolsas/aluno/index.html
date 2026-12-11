@@ -29,7 +29,7 @@
       <button class="btn btn-ambar" id="entrar" type="submit">Entrar</button>
       <div class="msg" id="msg" role="alert"></div>
     </form>
-    <p class="nota">Ainda não se inscreveu? <a href="/bolsas#inscricao">Faça a inscrição até 10/12</a>. Dúvidas: <a href="https://wa.me/5584998131870">WhatsApp (84) 99813-1870</a>.</p>
+    <p class="nota">Ainda não se inscreveu? <a href="/bolsas#inscricao">Faça a inscrição até 12/12</a>. Dúvidas: <a href="https://wa.me/5584998131870">WhatsApp (84) 99813-1870</a>.</p>
   </section>
   <section id="painel" hidden></section>
   <section id="publico" hidden></section>
@@ -71,7 +71,7 @@ function mostra(r) {
     <div><b>${r.sala ? esc(r.sala) : 'Sala a definir'}</b><span>${r.sala ? 'Sua sala na prova.' : 'Aparece aqui até 12/12.'}</span></div>
     <div><b>Rua Doutor João Marcelino, 173</b><span>Nova Betânia, Mossoró.</span></div></div>`;
   if (!r.publicado) h += `<h2>O que levar</h2><ul class="lista"><li>Documento oficial com foto, original.</li><li>Caneta preta de material transparente.</li><li>Água e lanche em embalagem transparente, sem rótulo.</li><li>Celular, relógio e calculadora não podem ser usados.</li></ul>` +
-    (r.atendimento ? '<p class="nota">Você pediu atendimento especializado. Envie o laudo ou documento pelo WhatsApp (84) 99813-1870 até 10/12.</p>' : '');
+    (r.atendimento ? '<p class="nota">Você pediu atendimento especializado. Envie o laudo ou documento pelo WhatsApp (84) 99813-1870 até 12/12.</p>' : '');
   h += `<h2>Suas opções, por preferência</h2><ol class="lista">${r.cursos.map(c => `<li>${esc(nomeOpcao(c))}</li>`).join('')}</ol>`;
   if (r.gabarito) h += gabarito(r.gabarito, r.respostas) + (r.publicado ? '' : '<p class="nota">Gabarito preliminar. Recursos até 17/12, às 23h59, pelo WhatsApp (84) 99813-1870, com o número de inscrição, a questão e a justificativa.</p>');
   $('painel').innerHTML = h; scrollTo(0, 0);
