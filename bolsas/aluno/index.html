@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=DM+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/bolsas/bolsas.css?v=2">
-<link rel="stylesheet" href="/bolsas/area.css?v=2">
+<link rel="stylesheet" href="/bolsas/area.css?v=3">
 <script>try { var t = localStorage.getItem('radix-cursos-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body>
@@ -35,13 +35,19 @@
   <section id="publico" hidden></section>
 </main>
 <footer><div class="wrap"><p>Mossoró, RN / desde 2010 · <a href="https://wa.me/5584998131870">(84) 99813-1870</a> · @radixcursos</p></div></footer>
-<script src="/bolsas/area.js?v=1"></script>
+<script src="/bolsas/area.js?v=2"></script>
 <script>
 const MSG = {
   cpf: 'O CPF não é válido. Confira os números.', nascimento: 'Preencha a data de nascimento.',
   nao_encontrado: 'Não encontramos inscrição com esse CPF e essa data de nascimento. Confira os dois.',
-  bloqueado: 'Foram muitas tentativas. Espere 15 minutos e tente de novo.'
+  bloqueado: 'Foram muitas tentativas. Espere 15 minutos e tente de novo.',
+  prazo: 'O prazo de recurso terminou.', questao: 'Escolha a questão.', motivo: 'Escolha o motivo do recurso.',
+  curto: 'Escreva a justificativa com pelo menos 20 caracteres.', longo: 'A justificativa passou de 1.500 caracteres.',
+  respondida: 'Essa questão já foi analisada. Não dá mais para mandar ou mudar o recurso dela.', cancelado: 'Esta inscrição está cancelada.'
 };
+let CRED = null;
+const MOTIVOS = { gabarito: 'A resposta do gabarito está errada', duas: 'Há mais de uma resposta correta', nenhuma: 'Nenhuma alternativa está correta', enunciado: 'Há erro no enunciado ou na figura', outro: 'Outro motivo' };
+const area = q => BLOCOS.find(([, a, b]) => q >= a && q <= b)[0];
 const SIT = { contemplado: 'Contemplado', suplente: 'Suplente', desconsiderado: 'Bolsa em outra opção', abaixo: 'Abaixo de 400 pontos' };
 $('cpf').addEventListener('input', e => { const d = dig(e.target.value).slice(0, 11); e.target.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); });
 $('sair').addEventListener('click', () => location.reload());
@@ -56,12 +62,12 @@ $('form').addEventListener('submit', async ev => {
   try {
     const r = await rpc('bolsas2027_aluno', { d: { cpf, nascimento } });
     if (!r.ok) return erro(MSG[r.erro] || 'Não foi possível entrar.');
-    $('form').reset(); mostra(r);
+    CRED = { cpf, nascimento }; $('form').reset(); mostra(r);
   } catch (e) { erro('Não conseguimos entrar agora. Confira a internet e tente de novo.'); }
   finally { $('entrar').disabled = false; }
 });
 function mostra(r) {
-  $('entrada').hidden = true; $('publico').hidden = true; $('sair').hidden = false; $('painel').hidden = false;
+  $('entrada').hidden = true; $('publico').hidden = true; $('sair').hidden = false; $('painel').hidden = false; scrollTo(0, 0);
   let h = `<span class="kicker">Prova de Bolsas 2027</span><h1>${esc(r.nome.split(' ')[0])}, sua inscrição é a ${esc(r.numero)}</h1>`;
   if (r.status === 'cancelado') {
     $('painel').innerHTML = h + '<p class="lead">Esta inscrição está cancelada. Se não foi você que pediu, chame no <a href="https://wa.me/5584998131870">WhatsApp (84) 99813-1870</a>.</p>'; return;
@@ -73,8 +79,54 @@ function mostra(r) {
   if (!r.publicado) h += `<h2>O que levar</h2><ul class="lista"><li>Documento oficial com foto, original.</li><li>Caneta preta de material transparente.</li><li>Água e lanche em embalagem transparente, sem rótulo.</li><li>Celular, relógio e calculadora não podem ser usados.</li></ul>` +
     (r.atendimento ? '<p class="nota">Você pediu atendimento especializado. Envie o laudo ou documento pelo WhatsApp (84) 99813-1870 até 12/12.</p>' : '');
   h += `<h2>Suas opções, por preferência</h2><ol class="lista">${r.cursos.map(c => `<li>${esc(nomeOpcao(c))}</li>`).join('')}</ol>`;
-  if (r.gabarito) h += gabarito(r.gabarito, r.respostas) + (r.publicado ? '' : '<p class="nota">Gabarito preliminar. Recursos até 17/12, às 23h59, pelo WhatsApp (84) 99813-1870, com o número de inscrição, a questão e a justificativa.</p>');
-  $('painel').innerHTML = h; scrollTo(0, 0);
+  if (r.gabarito) h += gabarito(r.gabarito, r.respostas) + recursos(r);
+  $('painel').innerHTML = h; liga(r);
+}
+/* ---------- recurso contra questão ---------- */
+function recursos(r) {
+  const L = r.recursos || [];
+  if (!r.recurso_aberto && !L.length) return r.publicado ? '' : '<p class="nota">Gabarito preliminar. O prazo de recurso terminou.</p>';
+  const ate = r.recurso_ate ? new Date(r.recurso_ate).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(', ', ', às ') : '';
+  let h = '<h2 id="recursos">Recurso contra questão</h2>';
+  if (r.recurso_aberto) h += `<p class="nota" style="margin-top:0">Este é o gabarito preliminar. Se você discorda de alguma questão, mande o recurso aqui até ${esc(ate)}. É um pedido por questão, sempre com justificativa. Os professores analisam todos antes do resultado final.</p>
+    <form class="form-card" id="frec" novalidate>
+      <div class="campo"><label for="rq">Questão</label><select id="rq"><option value="">Escolha</option>${Array.from({ length: 45 }, (_, k) => k + 1).map(q => `<option value="${q}">Questão ${q} · ${area(q)} · gabarito ${r.gabarito[q - 1] === 'X' ? 'anulada' : r.gabarito[q - 1]}</option>`).join('')}</select></div>
+      <div class="campo"><label for="rm">Motivo</label><select id="rm"><option value="">Escolha</option>${Object.entries(MOTIVOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+      <div class="campo"><label for="rt">Justificativa</label><textarea id="rt" maxlength="1500" rows="6" placeholder="Explique por que a questão ou o gabarito deve mudar. Se puder, cite o trecho do texto ou a conta."></textarea><small class="nota" id="rc">0 de 1.500 caracteres</small></div>
+      <button class="btn btn-ambar" id="renv" type="submit">Enviar recurso</button>
+      <div class="msg" id="rmsg" role="alert"></div>
+    </form>`;
+  if (L.length) h += `<h3 style="margin:24px 0 10px">Seus recursos (${L.length})</h3><div style="display:grid;gap:12px">` + L.map(x => {
+    const quando = new Date(x.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const st = x.decisao ? `<div class="aviso ${x.decisao === 'mantido' ? '' : 'bom'}" style="margin:10px 0 0;font-size:16px"><b style="font-size:18px">${x.decisao === 'mantido' ? 'Gabarito mantido' : x.decisao === 'anulada' ? 'Questão anulada: ponto para todos' : 'Gabarito alterado para ' + esc(x.nova)}</b><br>${esc(x.parecer)}</div>`
+      : `<p class="nota">Recebido em ${quando}. ${x.respondida ? 'Já analisado. A resposta aparece aqui em breve.' : 'Em análise.'}</p>`;
+    const bt = r.recurso_aberto && !x.respondida ? `<div class="barra" style="margin:10px 0 0"><button class="btn btn-line" type="button" data-ed="${x.questao}">Editar</button><button class="btn btn-line" type="button" data-ap="${x.questao}">Apagar</button></div>` : '';
+    return `<div class="cartao"><h3>Questão ${x.questao} · ${area(x.questao)}</h3><p><b>${esc(MOTIVOS[x.motivo])}</b></p><p style="white-space:pre-wrap">${esc(x.texto)}</p>${st}${bt}</div>`; }).join('') + '</div>';
+  return h;
+}
+function liga(r) {
+  if (!$('frec')) return;
+  const conta = () => { $('rc').textContent = $('rt').value.length + ' de 1.500 caracteres'; }; $('rt').oninput = conta;
+  const L = r.recursos || [];
+  $('painel').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { const x = L.find(y => y.questao === +b.dataset.ed); $('rq').value = x.questao; $('rm').value = x.motivo; $('rt').value = x.texto; conta(); $('frec').scrollIntoView({ behavior: 'smooth' }); });
+  $('painel').querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
+    if (!confirm('Apagar o recurso da questão ' + b.dataset.ap + '?')) return;
+    try { const x = await rpc('bolsas2027_recurso_apagar', { d: { ...CRED, questao: +b.dataset.ap } }); if (!x.ok) return alert(MSG[x.erro] || 'Não foi possível apagar.'); await recarrega('Recurso apagado.'); }
+    catch (e) { alert('Não conseguimos apagar agora. Confira a internet e tente de novo.'); } });
+  $('frec').onsubmit = async ev => {
+    ev.preventDefault(); const m = $('rmsg'); m.className = 'msg'; const erro = t => { m.textContent = t; m.className = 'msg erro'; };
+    const questao = +$('rq').value, motivo = $('rm').value, texto = $('rt').value.trim();
+    if (!questao) return erro(MSG.questao); if (!motivo) return erro(MSG.motivo); if (texto.length < 20) return erro(MSG.curto);
+    if (L.some(x => x.questao === questao) && !confirm('Você já mandou recurso da questão ' + questao + '. Trocar pelo texto novo?')) return;
+    $('renv').disabled = true;
+    try { const x = await rpc('bolsas2027_recurso_enviar', { d: { ...CRED, questao, motivo, texto } }); if (!x.ok) return erro(MSG[x.erro] || 'Não foi possível enviar.'); await recarrega('Recurso da questão ' + questao + ' enviado.'); }
+    catch (e) { erro('Não conseguimos enviar agora. Confira a internet e tente de novo.'); }
+    finally { if ($('renv')) $('renv').disabled = false; }
+  };
+}
+async function recarrega(txt) {
+  const r = await rpc('bolsas2027_aluno', { d: CRED }); if (!r.ok) return location.reload();
+  mostra(r); const a = $('recursos'); if (a) a.scrollIntoView(); if (txt && $('rmsg')) { $('rmsg').textContent = txt; $('rmsg').className = 'msg bom'; }
 }
 function resultado(r) {
   if (!r.acertos) return '<div class="aviso">Não há cartão-resposta seu nesta prova. Se você fez a prova, chame no WhatsApp (84) 99813-1870.</div>';
@@ -97,7 +149,7 @@ function resultado(r) {
         const l = p.resultado.filter(x => x.opcao === o), c = l.filter(x => x.situacao === 'contemplado'), s = l.filter(x => x.situacao === 'suplente');
         return `<div class="cartao"><h3>${esc(nomeOpcao(o))}</h3>${c.map(x => `<p><b>${x.bolsa}%</b> · ${x.numero}</p>`).join('') || '<p>Sem contemplado.</p>'}${s.length ? `<details><summary>Suplentes (${s.length})</summary><p>${s.map(x => x.numero).join(', ')}</p></details>` : ''}</div>`; }).join('') + '</div>';
     }
-    if (p.gabarito) h += gabarito(p.gabarito);
+    if (p.gabarito) h += gabarito(p.gabarito) + (p.resultado ? '' : '<p class="nota">Gabarito preliminar. Para pedir recurso contra uma questão, entre acima com o CPF e a data de nascimento da inscrição.</p>');
     $('publico').innerHTML = h; if ($('painel').hidden) $('publico').hidden = false;
   } catch (e) { /* sem lista pública: o login segue funcionando */ }
 })();

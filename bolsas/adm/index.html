@@ -40,11 +40,11 @@
   <div class="msg" id="msg" role="status"></div>
 </main>
 <dialog id="ficha"></dialog>
-<script src="/bolsas/area.js?v=1"></script>
+<script src="/bolsas/area.js?v=2"></script>
 <script>
 let TK = null, D = null, aba = 'inscritos', pendente = null, filtro = { q: '', o: '', s: '' };
-const ABAS = [['inscritos', 'Inscritos'], ['salas', 'Salas'], ['correcao', 'Correção'], ['resultado', 'Resultado'], ['publicar', 'Publicar']];
-const ERR = { gabarito: 'O gabarito precisa ter 45 letras: A a E, ou X para anulada.', publicado: 'O resultado está publicado. Retire do ar antes de mudar.', apurar: 'Apure o resultado antes de publicar.', esgotada: 'As 300 vagas estão ocupadas.', numero: 'Inscrição não encontrada.', tem_cartao: 'Essa inscrição já tem cartão-resposta lançado. Exclua o cartão antes.' };
+const ABAS = [['inscritos', 'Inscritos'], ['salas', 'Salas'], ['correcao', 'Correção'], ['recursos', 'Recursos'], ['resultado', 'Resultado'], ['publicar', 'Publicar']];
+const ERR = { gabarito: 'O gabarito precisa ter 45 letras: A a E, ou X para anulada.', publicado: 'O resultado está publicado. Retire do ar antes de mudar.', apurar: 'Apure o resultado antes de publicar.', esgotada: 'As 300 vagas estão ocupadas.', numero: 'Inscrição não encontrada.', tem_cartao: 'Essa inscrição já tem cartão-resposta lançado. Exclua o cartão antes.', nova: 'Escolha a nova letra do gabarito.', parecer: 'Escreva o parecer (pelo menos 5 caracteres).', decisao: 'Escolha a decisão.' };
 const ER2 = 'Não deu certo. Confira a internet e tente de novo.';
 function aviso(t, bom) { const m = $('msg'); m.textContent = t || ''; m.className = t ? 'msg ' + (bom ? 'bom' : 'erro') : 'msg'; }
 async function auth(cam, corpo, tk) {
@@ -89,7 +89,7 @@ const data = s => s ? s.slice(0, 10).split('-').reverse().join('/') : '';
 function desenha() {
   $('abas').innerHTML = ABAS.map(([k, n]) => `<button role="tab" aria-selected="${k === aba}" data-k="${k}">${n}</button>`).join('');
   $('abas').querySelectorAll('button').forEach(b => b.onclick = () => { aba = b.dataset.k; aviso(''); desenha(); });
-  ({ inscritos, salas, correcao, resultado, publicar })[aba]();
+  ({ inscritos, salas, correcao, recursos, resultado, publicar })[aba]();
 }
 /* ---------- inscritos ---------- */
 function inscritos() {
@@ -174,6 +174,36 @@ function correcao() {
   };
   $('rx').onclick = () => { const n = prompt('Número de inscrição do cartão a excluir:'); if (n && /^\d+$/.test(n.trim()) && confirm('Excluir o cartão ' + n + '?')) faz('bolsas2027_adm_excluir_resposta', { p_numero: +n }, 'Cartão excluído.'); };
 }
+/* ---------- recursos ---------- */
+const MOT = { gabarito: 'Gabarito errado', duas: 'Mais de uma correta', nenhuma: 'Nenhuma correta', enunciado: 'Erro no enunciado ou figura', outro: 'Outro' };
+const DEC = { mantido: 'Mantido', anulada: 'Anulada', alterada: 'Alterada' };
+const areaQ = q => BLOCOS.find(([, a, b]) => q >= a && q <= b)[0];
+function recursos() {
+  const c = D.config, R = D.recursos || [], Dc = D.decisoes || [], nome = n => esc((D.inscritos.find(i => i.numero === n) || {}).nome);
+  const qs = [...new Set(R.map(x => x.questao).concat(Dc.map(x => x.questao)))].sort((a, b) => a - b), g = c.gabarito || '';
+  const novo = [...g].map((l, k) => { const d = Dc.find(x => x.questao === k + 1); return !d ? l : d.decisao === 'anulada' ? 'X' : d.decisao === 'alterada' ? d.nova : l; }).join('');
+  const muda = g && novo !== g;
+  $('conteudo').innerHTML = `<div class="nums"><div><b>${R.length}</b><span>pedidos</span></div><div><b>${qs.length}</b><span>questões</span></div><div><b>${Dc.length}</b><span>respondidas</span></div><div><b>${new Date(c.recurso_ate).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b><span>fim do prazo</span></div></div>
+    <p class="lead">Uma resposta por questão vale para todos os pedidos dela. O aluno só vê a resposta depois que você publicar "Respostas aos recursos".</p>
+    <div class="barra"><button class="btn btn-line" id="rcsv" ${R.length ? '' : 'disabled'}>Baixar planilha</button><button class="btn btn-line" id="ratu">Atualizar</button>${muda ? '<button class="btn btn-ambar" id="rapl">Aplicar decisões ao gabarito</button>' : ''}</div>
+    ${muda ? `<p class="nota">As decisões mudam o gabarito salvo. Novo: <code>${esc(novo)}</code>. Aplicar apaga a apuração atual, que deve ser refeita.</p>` : ''}
+    ${qs.length ? '' : '<p class="nota">Nenhum recurso recebido até agora.</p>'}
+    <div style="display:grid;gap:12px;margin-top:14px">${qs.map(q => { const l = R.filter(x => x.questao === q), d = Dc.find(x => x.questao === q) || {};
+      return `<div class="cartao"><h3>Questão ${q} · ${areaQ(q)} · gabarito ${g[q - 1] === 'X' ? 'anulada' : esc(g[q - 1] || '?')}</h3><p class="nota" style="margin:0 0 8px">${l.length} pedido(s)${d.decisao ? ' · respondida: ' + DEC[d.decisao] + (d.nova ? ' para ' + d.nova : '') : ' · sem resposta'}</p>
+        <details ${d.decisao ? '' : 'open'}><summary>Ver pedidos</summary>${l.map(x => `<p><b>${x.numero} ${nome(x.numero)}</b> · ${MOT[x.motivo]}<br><span style="white-space:pre-wrap">${esc(x.texto)}</span></p>`).join('')}</details>
+        <div class="campo" style="margin-top:12px"><label for="rd${q}">Decisão</label><select id="rd${q}"><option value="">Sem resposta</option>${Object.entries(DEC).map(([k, v]) => `<option value="${k}" ${d.decisao === k ? 'selected' : ''}>${v === 'Mantido' ? 'Manter o gabarito' : v === 'Anulada' ? 'Anular a questão' : 'Trocar a resposta'}</option>`).join('')}</select></div>
+        <div class="campo" id="rnw${q}" ${d.decisao === 'alterada' ? '' : 'hidden'}><label for="rn${q}">Nova resposta</label><select id="rn${q}">${'ABCDE'.split('').map(x => `<option ${d.nova === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+        <div class="campo"><label for="rp${q}">Parecer para o aluno</label><textarea id="rp${q}" maxlength="2000" rows="3">${esc(d.parecer || '')}</textarea></div>
+        <button class="btn btn-ambar" data-q="${q}" style="margin-top:10px">Salvar resposta</button></div>`; }).join('')}</div>`;
+  qs.forEach(q => { $('rd' + q).onchange = e => { $('rnw' + q).hidden = e.target.value !== 'alterada'; }; });
+  $('conteudo').querySelectorAll('button[data-q]').forEach(b => b.onclick = () => { const q = +b.dataset.q, dec = $('rd' + q).value;
+    if (!dec && !confirm('Apagar a resposta da questão ' + q + '?')) return;
+    faz('bolsas2027_adm_recurso_responder', { p_questao: q, d: { decisao: dec, nova: $('rn' + q).value, parecer: $('rp' + q).value } }, 'Resposta da questão ' + q + ' salva.'); });
+  $('ratu').onclick = () => carrega().then(() => aviso('Recursos atualizados.', true)).catch(() => aviso(ER2));
+  $('rcsv').onclick = () => baixa('Prova de Bolsas 2027 - Recursos.csv', [['Questão', 'Área', 'Número', 'Nome', 'Motivo', 'Justificativa', 'Enviado em', 'Decisão', 'Parecer']].concat(R.map(x => { const d = Dc.find(y => y.questao === x.questao) || {};
+    return [x.questao, areaQ(x.questao), x.numero, (D.inscritos.find(i => i.numero === x.numero) || {}).nome, MOT[x.motivo], x.texto, new Date(x.criado_em).toLocaleString('pt-BR'), d.decisao ? DEC[d.decisao] + (d.nova ? ' para ' + d.nova : '') : '', d.parecer || '']; })));
+  if ($('rapl')) $('rapl').onclick = () => { if (confirm('Trocar o gabarito salvo pelo gabarito com as decisões dos recursos?\n\nAtual: ' + g + '\nNovo:  ' + novo + '\n\nA apuração atual será apagada.')) faz('bolsas2027_adm_gabarito', { g: novo }, 'Gabarito atualizado com as decisões. Refaça a apuração.'); };
+}
 /* ---------- resultado ---------- */
 function resultado() {
   const c = D.config, nome = n => esc((D.inscritos.find(i => i.numero === n) || {}).nome), R = D.resultado;
@@ -187,8 +217,8 @@ function resultado() {
 }
 /* ---------- publicar ---------- */
 function publicar() {
-  const c = D.config, K = [['salas', 'Salas', 'Cada aluno vê a própria sala.'], ['gabarito', 'Gabarito', 'Aparece para todos. O aluno também vê as respostas lançadas no cartão. No edital: 15/12, a partir das 20h.'], ['resultado', 'Resultado final', 'Cada aluno vê nota e bolsa; a lista pública sai só por número. No edital: 18/12.']];
-  $('conteudo').innerHTML = `<p class="lead">O aluno só vê o que você publicar aqui.</p>` + K.map(([k, n, t]) => { const v = c[k === 'salas' ? 'salas_publicadas' : k + '_publicado']; return `<div class="chave"><div><b>${n}: ${v ? 'no ar' : 'fora do ar'}</b><p>${t}</p></div><button class="btn ${v ? 'btn-line' : 'btn-ambar'}" data-k="${k}" data-v="${v ? '' : 1}">${v ? 'Tirar do ar' : 'Publicar'}</button></div>`; }).join('');
+  const c = D.config, K = [['salas', 'Salas', 'Cada aluno vê a própria sala.'], ['gabarito', 'Gabarito', 'Aparece para todos. O aluno também vê as respostas lançadas no cartão e pode mandar recurso até o fim do prazo. No edital: 15/12, a partir das 20h.'], ['recursos', 'Respostas aos recursos', 'Cada aluno vê a decisão e o parecer dos recursos que mandou.'], ['resultado', 'Resultado final', 'Cada aluno vê nota e bolsa; a lista pública sai só por número. No edital: 18/12.']];
+  $('conteudo').innerHTML = `<p class="lead">O aluno só vê o que você publicar aqui.</p>` + K.map(([k, n, t]) => { const v = c[k === 'salas' ? 'salas_publicadas' : k === 'recursos' ? 'recursos_publicados' : k + '_publicado']; return `<div class="chave"><div><b>${n}: ${v ? 'no ar' : 'fora do ar'}</b><p>${t}</p></div><button class="btn ${v ? 'btn-line' : 'btn-ambar'}" data-k="${k}" data-v="${v ? '' : 1}">${v ? 'Tirar do ar' : 'Publicar'}</button></div>`; }).join('');
   $('conteudo').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { const v = !!b.dataset.v, n = K.find(x => x[0] === b.dataset.k)[1]; if (confirm((v ? 'Publicar: ' : 'Tirar do ar: ') + n + '?')) faz('bolsas2027_adm_publicar', { p_o_que: b.dataset.k, p_valor: v }, n + (v ? ': no ar.' : ': fora do ar.')); });
 }
 </script>
