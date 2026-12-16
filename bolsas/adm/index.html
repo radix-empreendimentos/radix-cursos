@@ -179,14 +179,15 @@ const MOT = { gabarito: 'Gabarito errado', duas: 'Mais de uma correta', nenhuma:
 const DEC = { mantido: 'Mantido', anulada: 'Anulada', alterada: 'Alterada' };
 const areaQ = q => BLOCOS.find(([, a, b]) => q >= a && q <= b)[0];
 function recursos() {
-  const c = D.config, R = D.recursos || [], Dc = D.decisoes || [], nome = n => esc((D.inscritos.find(i => i.numero === n) || {}).nome);
+  const c = D.config, R = D.recursos || [], Dc = D.decisoes || [], AC = D.acessos || [], nome = n => esc((D.inscritos.find(i => i.numero === n) || {}).nome);
   const qs = [...new Set(R.map(x => x.questao).concat(Dc.map(x => x.questao)))].sort((a, b) => a - b), g = c.gabarito || '';
   const novo = [...g].map((l, k) => { const d = Dc.find(x => x.questao === k + 1); return !d ? l : d.decisao === 'anulada' ? 'X' : d.decisao === 'alterada' ? d.nova : l; }).join('');
   const muda = g && novo !== g;
-  $('conteudo').innerHTML = `<div class="nums"><div><b>${R.length}</b><span>pedidos</span></div><div><b>${qs.length}</b><span>questões</span></div><div><b>${Dc.length}</b><span>respondidas</span></div><div><b>${new Date(c.recurso_ate).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b><span>fim do prazo</span></div></div>
+  $('conteudo').innerHTML = `<div class="nums"><div><b>${R.length}</b><span>pedidos</span></div><div><b>${qs.length}</b><span>questões</span></div><div><b>${Dc.length}</b><span>respondidas</span></div><div><b>${new Date(c.recurso_ate).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b><span>fim do prazo</span></div><div><b>${AC.length}</b><span>entraram na área do candidato</span></div></div>
     <p class="lead">Uma resposta por questão vale para todos os pedidos dela. O aluno só vê a resposta depois que você publicar "Respostas aos recursos".</p>
     <div class="barra"><button class="btn btn-line" id="rcsv" ${R.length ? '' : 'disabled'}>Baixar planilha</button><button class="btn btn-line" id="ratu">Atualizar</button>${muda ? '<button class="btn btn-ambar" id="rapl">Aplicar decisões ao gabarito</button>' : ''}</div>
     ${muda ? `<p class="nota">As decisões mudam o gabarito salvo. Novo: <code>${esc(novo)}</code>. Aplicar apaga a apuração atual, que deve ser refeita.</p>` : ''}
+    <details class="cartao" style="margin-bottom:18px"><summary>Quem entrou na área do candidato (${AC.length})</summary><p class="nota">O gabarito só aparece depois da entrada com CPF e nascimento. Cada entrada fica registrada.</p><div class="tabela-wrap"><table><thead><tr><th>Nº</th><th>Nome</th><th class="num">Entradas</th><th>Última</th></tr></thead><tbody>${AC.map(a => `<tr><td>${a.numero}</td><td>${nome(a.numero)}</td><td class="num">${a.vezes}</td><td>${new Date(a.ultimo).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td></tr>`).join('') || '<tr><td colspan="4">Ninguém ainda.</td></tr>'}</tbody></table></div><button class="btn btn-line" id="acsv" style="margin-top:10px" ${AC.length ? '' : 'disabled'}>Baixar planilha de acessos</button></details>
     ${qs.length ? '' : '<p class="nota">Nenhum recurso recebido até agora.</p>'}
     <div style="display:grid;gap:12px;margin-top:14px">${qs.map(q => { const l = R.filter(x => x.questao === q), d = Dc.find(x => x.questao === q) || {};
       return `<div class="cartao"><h3>Questão ${q} · ${areaQ(q)} · gabarito ${g[q - 1] === 'X' ? 'anulada' : esc(g[q - 1] || '?')}</h3><p class="nota" style="margin:0 0 8px">${l.length} pedido(s)${d.decisao ? ' · respondida: ' + DEC[d.decisao] + (d.nova ? ' para ' + d.nova : '') : ' · sem resposta'}</p>
@@ -199,6 +200,7 @@ function recursos() {
   $('conteudo').querySelectorAll('button[data-q]').forEach(b => b.onclick = () => { const q = +b.dataset.q, dec = $('rd' + q).value;
     if (!dec && !confirm('Apagar a resposta da questão ' + q + '?')) return;
     faz('bolsas2027_adm_recurso_responder', { p_questao: q, d: { decisao: dec, nova: $('rn' + q).value, parecer: $('rp' + q).value } }, 'Resposta da questão ' + q + ' salva.'); });
+  $('acsv').onclick = () => baixa('Prova de Bolsas 2027 - Acessos.csv', [['Número', 'Nome', 'WhatsApp', 'Entradas', 'Primeira', 'Última']].concat(AC.map(a => { const i = D.inscritos.find(y => y.numero === a.numero) || {}; return [a.numero, i.nome, i.whatsapp, a.vezes, new Date(a.primeiro).toLocaleString('pt-BR'), new Date(a.ultimo).toLocaleString('pt-BR')]; })));
   $('ratu').onclick = () => carrega().then(() => aviso('Recursos atualizados.', true)).catch(() => aviso(ER2));
   $('rcsv').onclick = () => baixa('Prova de Bolsas 2027 - Recursos.csv', [['Questão', 'Área', 'Número', 'Nome', 'Motivo', 'Justificativa', 'Enviado em', 'Decisão', 'Parecer']].concat(R.map(x => { const d = Dc.find(y => y.questao === x.questao) || {};
     return [x.questao, areaQ(x.questao), x.numero, (D.inscritos.find(i => i.numero === x.numero) || {}).nome, MOT[x.motivo], x.texto, new Date(x.criado_em).toLocaleString('pt-BR'), d.decisao ? DEC[d.decisao] + (d.nova ? ' para ' + d.nova : '') : '', d.parecer || '']; })));

@@ -142,7 +142,9 @@ function resultado(r) {
 }
 (async () => {
   try {
-    const p = await rpc('bolsas2027_publico'); if (!p.gabarito && !p.resultado) return;
+    const p = await rpc('bolsas2027_publico');
+    if (p.gabarito_no_ar && !p.resultado) $('form').insertAdjacentHTML('beforebegin', '<div class="aviso bom" style="max-width:560px"><b>O gabarito preliminar saiu.</b><br>Entre com o CPF e a data de nascimento da inscrição para ver o gabarito, conferir suas respostas e pedir recurso.</div>');
+    if (!p.gabarito && !p.resultado) return;
     let h = '';
     if (p.resultado) {
       h += '<h2>Resultado final</h2><p class="nota">Por número de inscrição, conforme o edital.</p><div class="colunas">' + OPCOES.map(o => {
