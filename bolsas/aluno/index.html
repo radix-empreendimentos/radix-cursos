@@ -73,10 +73,11 @@ function mostra(r) {
     $('painel').innerHTML = h + '<p class="lead">Esta inscrição está cancelada. Se não foi você que pediu, chame no <a href="https://wa.me/5584998131870">WhatsApp (84) 99813-1870</a>.</p>'; return;
   }
   if (r.publicado) h += resultado(r);
-  h += `<div class="cal"><div class="forte"><b>15/12, terça</b><span>Portões das 12h às 13h. Prova das 13h30 às 18h30.</span></div>
+  const prova_feita = r.gabarito || r.publicado;   // depois da prova, o bloco do dia da prova sai
+  if (!prova_feita) h += `<div class="cal"><div class="forte"><b>15/12, terça</b><span>Portões das 12h às 13h. Prova das 13h30 às 18h30.</span></div>
     <div><b>${r.sala ? esc(r.sala) : 'Sala a definir'}</b><span>${r.sala ? 'Sua sala na prova.' : 'Aparece aqui até 12/12.'}</span></div>
     <div><b>Rua Doutor João Marcelino, 173</b><span>Nova Betânia, Mossoró.</span></div></div>`;
-  if (!r.publicado) h += `<h2>O que levar</h2><ul class="lista"><li>Documento oficial com foto, original.</li><li>Caneta preta de material transparente.</li><li>Água e lanche em embalagem transparente, sem rótulo.</li><li>Celular, relógio e calculadora não podem ser usados.</li></ul>` +
+  if (!prova_feita) h += `<h2>O que levar</h2><ul class="lista"><li>Documento oficial com foto, original.</li><li>Caneta preta de material transparente.</li><li>Água e lanche em embalagem transparente, sem rótulo.</li><li>Celular, relógio e calculadora não podem ser usados.</li></ul>` +
     (r.atendimento ? '<p class="nota">Você pediu atendimento especializado. Envie o laudo ou documento pelo WhatsApp (84) 99813-1870 até 12/12.</p>' : '');
   h += `<h2>Suas opções, por preferência</h2><ol class="lista">${r.cursos.map(c => `<li>${esc(nomeOpcao(c))}</li>`).join('')}</ol>`;
   if (r.gabarito) h += gabarito(r.gabarito, r.respostas) + recursos(r);
