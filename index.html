@@ -152,15 +152,15 @@
   }
   .badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #A9B3C2; }
   .badge.open::before { background: #4ADE80; box-shadow: 0 0 0 3px rgba(74,222,128,.28); }
-  /* Black Friday: selo redondo âmbar no canto */
-  .selo-bf {
+  /* Desconto da campanha: selo redondo âmbar no canto */
+  .selo-desc {
     position: absolute; top: 12px; right: 12px; z-index: 1;
     width: 68px; height: 68px; border-radius: 50%; background: var(--ambar); color: var(--noite);
     display: grid; place-content: center; text-align: center; transform: rotate(-8deg);
     box-shadow: 0 6px 16px rgba(16,36,59,.22);
   }
-  .selo-bf b { font: 900 20px 'Archivo', sans-serif; letter-spacing: -.03em; line-height: 1; }
-  .selo-bf small { font: 500 8.5px 'IBM Plex Mono', monospace; letter-spacing: .06em; text-transform: uppercase; line-height: 1.15; margin-top: 3px; }
+  .selo-desc b { font: 900 20px 'Archivo', sans-serif; letter-spacing: -.03em; line-height: 1; }
+  .selo-desc small { font: 500 8.5px 'IBM Plex Mono', monospace; letter-spacing: .06em; text-transform: uppercase; line-height: 1.15; margin-top: 3px; }
   .card-body { display: flex; flex-direction: column; flex: 1; padding: 20px 22px 22px; }
   .card .area { font: 500 11px 'IBM Plex Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   .card h3 { font-size: 30px; line-height: 1.02; color: var(--c); margin-top: 6px; }
@@ -217,7 +217,7 @@
   .faixa-bolsas { background: var(--apoio); color: var(--papel); padding: 18px 0; }
   .faixa-bolsas .wrap { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; flex-wrap: wrap; }
 
-  /* ---------- Black Friday (âmbar como texto só sobre azul-noite) ---------- */
+  /* ---------- campanha de desconto (âmbar como texto só sobre azul-noite) ---------- */
   .promo {
     display: grid; grid-template-columns: 1.5fr 1fr; gap: 28px; align-items: center;
     padding: 36px; border-radius: 14px; background: var(--noite); color: var(--papel);
@@ -384,20 +384,20 @@
     </div>
   </section>
 
-  <!-- BLACK FRIDAY (tirar quando a promoção acabar) -->
-  <section style="padding-top:8px">
+  <!-- CAMPANHA DE DESCONTO (some sozinha na data de RADIX_CURSOS.promo.fim) -->
+  <section id="promo" style="padding-top:8px">
     <div class="wrap">
       <div class="promo">
         <div>
-          <span class="kicker">Black Friday</span>
-          <h2>Todos os isolados com 30% de desconto na anuidade.</h2>
-          <p>Matrículas feitas até 30/11 pagam as 10 mensalidades com 30% de desconto, e o valor fica garantido em todas elas. A matrícula, que é o material didático, segue sem desconto. Os valores desta página já mostram o preço de Black Friday.</p>
+          <span class="kicker">Matrículas 2027</span>
+          <h2>Todos os isolados com 20% de desconto na anuidade.</h2>
+          <p>Matrículas feitas até 04/02 pagam as 10 mensalidades com 20% de desconto, e o valor fica garantido em todas elas. A matrícula, que é o material didático, segue sem desconto. Os valores desta página já mostram o preço com desconto.</p>
           <div class="promo-acoes">
             <a class="btn btn-ambar" href="#cursos">Ver os cursos</a>
-            <a class="btn btn-line" data-zap="Olá! Quero aproveitar a Black Friday dos isolados do Radix 2027." href="#">Falar no WhatsApp</a>
+            <a class="btn btn-line" data-zap="Olá! Quero aproveitar o desconto de 20% nos isolados do Radix 2027." href="#">Falar no WhatsApp</a>
           </div>
         </div>
-        <div class="promo-num" aria-hidden="true"><b>30%</b><span>de desconto<br>na anuidade</span></div>
+        <div class="promo-num" aria-hidden="true"><b>20%</b><span>de desconto<br>na anuidade</span></div>
       </div>
     </div>
   </section>
@@ -510,9 +510,11 @@
 const RADIX_CURSOS = {
   whatsapp: '5584998131870',
   parcelasMax: 10,
-  // Black Friday: desconto sobre a anuidade (valor do curso, não a matrícula/material).
-  // Ponha null para desligar: some o selo, o preço riscado e o valor promocional.
-  blackFriday: 0.30,
+  // Campanha "Matrículas 2027": desconto sobre a anuidade (não sobre a matrícula/material).
+  // Nos cursos da Lumen o valor com desconto vem da própria API (campaign.monthlyAmount);
+  // `pct` vale para os cartões fora da loja. Depois de `fim` a faixa, o selo e o riscado somem.
+  // Ao mudar `pct`, mude também o texto da faixa (bloco CAMPANHA DE DESCONTO no HTML).
+  promo: { pct: 0.20, fim: '2027-02-05T03:00:00Z' },
   cursos: [
     { id: 'matematica', lumen: 'matematica', classe: 'm', nome: 'Matemática', area: 'Matemática', prof: 'Hugo Gomes', foto: 'time-hugo.webp?v=2',
       modalidade: 'Presencial + online',
@@ -538,13 +540,17 @@ const RADIX_CURSOS = {
       modalidade: 'Presencial',
       itens: ['Sexta presencial, das 14h30 às 16h30, semana sim, semana não', 'Na outra semana, atendimento individual pelo Meet', 'Início em 22 de janeiro'],
       preco: 2400, material: 'Kit R$ 397: 3 apostilas, camisa, bag e bloco',
-      nota: 'Turma online: R$ 1.400 (R$ 497 na Black Friday)' },
+      nota: 'Turma online: R$ 1.400' },
     { id: 'linguagens', lumen: 'linguagens', classe: 'l', nome: 'Linguagens', area: 'Linguagens', prof: 'Milene Lima', foto: 'time-milene.webp?v=2',
       modalidade: 'Presencial',
       itens: ['Quinta presencial, das 19h às 22h', 'Simulados autorais com TRI e listas extras', 'Início em 4 de fevereiro'],
       preco: 2400, material: 'Material R$ 300' }
   ]
 };
+
+// Desconto em vigor para os cartões fora da loja (null depois do fim da campanha)
+const DESCONTO = RADIX_CURSOS.promo && Date.now() < Date.parse(RADIX_CURSOS.promo.fim) ? RADIX_CURSOS.promo.pct : null;
+document.getElementById('promo').hidden = !DESCONTO;
 
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
 const SETA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -578,31 +584,38 @@ function vezes(valor, n) {
   const cent = (parseInt(i, 10) * 100 + parseInt((c + '00').slice(0, 2), 10)) * n;
   return Math.floor(cent / 100) + '.' + String(cent % 100).padStart(2, '0');
 }
-// "196.00" com 30% a menos -> "137.20" (centavos inteiros, arredonda ao centavo)
-function comDesconto(valor, pct) {
-  const [i, c = '00'] = String(valor).split('.');
-  const cent = Math.round((parseInt(i, 10) * 100 + parseInt((c + '00').slice(0, 2), 10)) * (1 - pct));
-  return Math.floor(cent / 100) + '.' + String(cent % 100).padStart(2, '0');
-}
-// "De R$ 2.800 por" (só durante a Black Friday e se o cheio for maior que o promocional)
+// "De R$ 2.800 por" (só se o cheio for maior que o promocional)
 function deCheio(cheio, promoReais) {
-  if (!RADIX_CURSOS.blackFriday || cheio == null || !(cheio > promoReais)) return '';
+  if (cheio == null || !(cheio > promoReais)) return '';
   return `<span class="de">De <s>${esc(brl(cheio))}</s> por</span>`;
+}
+
+// Mensalidade da campanha da Lumen, se houver uma valendo (é o que o checkout cobra)
+function mensalCampanha(o) {
+  const k = o.campaign;
+  if (!k || !k.monthlyAmount || !o.monthlyFee || (k.endsAt && Date.now() >= Date.parse(k.endsAt))) return null;
+  return parseFloat(k.monthlyAmount) < parseFloat(o.monthlyFee.amount) ? k.monthlyAmount : null;
+}
+// Desconto do cartão: o da Lumen quando o curso está na loja, senão o da campanha do site
+function descontoDe(ofertas) {
+  if (!ofertas.length) return DESCONTO;
+  const m = mensalCampanha(ofertas[0]);
+  return m ? 1 - parseFloat(m) / parseFloat(ofertas[0].monthlyFee.amount) : null;
+}
+function selo(pct) {
+  if (!pct) return '';
+  const n = Math.round(pct * 100);
+  return `<span class="selo-desc" aria-label="${n}% de desconto na anuidade"><b>−${n}%</b><small>na<br>anuidade</small></span>`;
 }
 
 function rodapeLumen(c, ofertas) {
   const o = ofertas[0];
   const multi = ofertas.length > 1;
   const mf = o.monthlyFee;
-  const bf = RADIX_CURSOS.blackFriday;
-  // A Lumen manda a mensalidade cheia e aplica a Black Friday no checkout (desde 17/11).
-  // Se um dia a API já vier com desconto (total bem abaixo do contrato), não desconta de novo.
-  let mensal = mf ? mf.amount : null, cheio = null;
-  if (mf && bf) {
-    const apiTotal = parseFloat(vezes(mf.amount, mf.cycleCount));
-    if (c.preco && apiTotal < c.preco * 0.95) { cheio = c.preco; }
-    else { cheio = apiTotal; mensal = comDesconto(mf.amount, bf); }
-  }
+  // monthlyFee.amount é a mensalidade cheia; campaign.monthlyAmount, a promocional.
+  const promo = mensalCampanha(o);
+  const mensal = mf ? (promo || mf.amount) : null;
+  const cheio = promo ? parseFloat(vezes(mf.amount, mf.cycleCount)) : null;
   const grande = mf ? mf.cycleCount + 'x de ' + brlTxt(mensal) : brlTxt(o.price);
   const total = mf ? vezes(mensal, mf.cycleCount) : null;
   const de = total ? deCheio(cheio, parseFloat(total)) : '';
@@ -622,7 +635,7 @@ function rodapeLumen(c, ofertas) {
 
 function rodapeEstatico(c) {
   const n = RADIX_CURSOS.parcelasMax;
-  const bf = RADIX_CURSOS.blackFriday;
+  const bf = DESCONTO;
   const valor = c.preco == null ? null : (bf ? Math.round(c.preco * (1 - bf)) : c.preco);
   const de = valor == null ? '' : deCheio(c.preco, valor);
   const detalhe = [valor == null ? '' : 'ou ' + n + 'x de ' + brl(valor / n), c.material, c.nota].filter(Boolean).map(esc).join('<br>');
@@ -642,7 +655,7 @@ function render() {
     <article class="card ${c.classe}">
       <div class="card-foto">
         <span class="badge ${aberto ? 'open' : ''}">${aberto ? 'Matrículas abertas' : 'Em breve'}</span>
-        ${RADIX_CURSOS.blackFriday ? `<span class="selo-bf" aria-label="Black Friday, ${Math.round(RADIX_CURSOS.blackFriday * 100)}% de desconto"><b>−${Math.round(RADIX_CURSOS.blackFriday * 100)}%</b><small>Black<br>Friday</small></span>` : ''}
+        ${selo(descontoDe(ofertas))}
         <img src="${esc(c.foto)}" alt="${esc(c.prof)}" loading="lazy" width="1000" height="758">
       </div>
       <div class="card-body">
